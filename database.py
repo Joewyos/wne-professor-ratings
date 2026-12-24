@@ -57,7 +57,7 @@ def save_review(db, user, teaching, scores, comment):
 
 def feedback(db):
     data = pd.read_sql_query("""
-        SELECT p.name AS instructor,c.course,r.quality,r.clarity,r.difficulty,r.comment,r.sample,r.ts,t.id AS assignment
+        SELECT p.name AS instructor,c.course,r.quality,r.clarity,r.difficulty,r.comment,r.ts,t.id AS assignment
         FROM reviews r JOIN teaching t ON t.id=r.teaching_id
         JOIN teachers p ON p.id=t.teacher_id JOIN courses c ON c.id=t.course_id
         ORDER BY r.id
@@ -99,11 +99,13 @@ class ProfessorDirectory:
 
     def listings(self):
         return pd.read_sql_query("""
-            SELECT t.id, p.name, c.course, c.code, c.hours, c.first_term_ects, c.tools, f.image
+            SELECT t.id, p.name, c.course, c.code, c.hours, c.first_term_ects, c.tools, f.image, COUNT(r.id) AS review_count
             FROM teaching t
             JOIN teachers p ON p.id = t.teacher_id
             JOIN courses c ON c.id = t.course_id
             LEFT JOIN portraits f ON f.teacher_id = p.id
+            LEFT JOIN reviews r ON r.teaching_id = t.id
+            GROUP BY t.id
             ORDER BY c.course, p.name
         """, self.db)
 
