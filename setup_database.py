@@ -1,6 +1,8 @@
 """Create and seed app.db the first time the Streamlit app starts."""
 from pathlib import Path
 import sqlite3
+from urllib.request import urlopen
+from urllib.parse import quote
 
 import pandas as pd
 
@@ -53,11 +55,12 @@ CREATE TABLE IF NOT EXISTS reviews (
     difficulty INTEGER NOT NULL CHECK(difficulty BETWEEN 1 AND 5),
     comment TEXT CHECK(length(comment) <= 500),
     ts TEXT DEFAULT CURRENT_TIMESTAMP,
-    sample INTEGER NOT NULL DEFAULT 0,
     respondent_code TEXT,
-    CHECK((sample = 1 AND user_id IS NULL AND respondent_code IS NULL) OR
-          (sample = 0 AND ((user_id IS NOT NULL AND respondent_code IS NULL) OR
-                           (user_id IS NULL AND respondent_code IS NOT NULL)))),
+    CHECK(
+    (user_id IS NOT NULL AND respondent_code IS NULL)
+    OR
+    (user_id IS NULL AND respondent_code IS NOT NULL)
+),
     UNIQUE(user_id, teaching_id),
     UNIQUE(respondent_code, teaching_id)
 );
@@ -175,18 +178,40 @@ def clean_courses():
 
 
 def load_portraits(db):
-    """Fill missing portraits by teacher name, keeping any existing uploads."""
     folder = ROOT / "photos"
-    if not folder.is_dir():
-        return
-    with db:
-        for _, name in TEACHERS:
-            path = folder / (name + ".webp")
+
+    base_url = "https://raw.githubusercontent.com/Joewyos/wne-professor-ratings/main/photos/"
+
+    for teacher_id, name in TEACHERS:
+
+        existing = db.execute(
+            "SELECT teacher_id FROM portraits WHERE teacher_id = ?",
+            (teacher_id,)
+        ).fetchone()
+
+        if existing:
+            continue
+
+        filename = name + ".webp"
+        path = folder / filename
+
+        try:
             if path.is_file():
+                image = path.read_bytes()
+            else:
+                url = base_url + quote(filename)
+
+                with urlopen(url, timeout=5) as response:
+                    image = response.read()
+
+            with db:
                 db.execute("""
                     INSERT OR IGNORE INTO portraits(teacher_id, image)
-                    SELECT id, ? FROM teachers WHERE name = ?
-                """, (path.read_bytes(), name))
+                    VALUES (?, ?)
+                """, (teacher_id, image))
+
+        except OSError:
+            continue
 
 
 def initialize_database():
