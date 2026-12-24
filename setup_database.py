@@ -158,7 +158,7 @@ PARTICIPANT_REVIEWS = [
 def participant_reviews():
     """Return the supplied participant responses for database seeding."""
     return [
-        (None, assignment_id, quality, clarity, difficulty, comment, date, 0, respondent_code)
+        (None, assignment_id, quality, clarity, difficulty, comment, date, respondent_code)
         for respondent_code, assignment_id, quality, clarity, difficulty, date, comment in PARTICIPANT_REVIEWS
     ]
 
