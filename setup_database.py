@@ -238,7 +238,7 @@ def initialize_database():
             )
             db.executemany(
                 "INSERT INTO reviews(user_id, teaching_id, quality, clarity, difficulty, comment, ts, respondent_code) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 participant_reviews(),
             )
         load_portraits(db)
